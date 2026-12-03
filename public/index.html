@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Finish the Verse — A Bible Party Game (v19)</title>
+<title>Finish the Verse — A Bible Party Game (v21)</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap');
   @keyframes blink { 0%,50%{opacity:1;} 51%,100%{opacity:0;} }
@@ -134,6 +134,21 @@
   button.gold{background:var(--gold);color:var(--ink);box-shadow:0 6px 0 #c9a200;}
   button.gold:active{box-shadow:0 2px 0 #c9a200;}
   button:disabled{opacity:.5;}
+  button.mine{background:#7b5cff;box-shadow:0 6px 0 #4b2fc0;}
+  button.mine:active{box-shadow:0 2px 0 #4b2fc0;}
+  .myRow{margin-top:14px;padding:10px 12px;border-radius:14px;background:#0000000f;font-size:14px;font-weight:700;}
+  .mini{display:inline-block;margin:3px;padding:6px 14px;border-radius:16px;border:2px solid #00000022;background:#fff;color:#1d1b3a;
+    font-family:'Fredoka';font-weight:700;font-size:13px;cursor:pointer;}
+  .mini.on{background:var(--gold);border-color:var(--ink);}
+  .myHead{font-family:'Bungee',cursive;font-size:16px;text-align:left;margin:14px 0 4px;color:var(--ink);}
+  .myHelp{font-size:13px;text-align:left;opacity:.85;margin:0 0 6px;line-height:1.45;}
+  .myHelp code{background:#fff;border:1px solid #0002;border-radius:6px;padding:0 4px;font-size:12px;}
+  .myTa{width:100%;min-height:150px;box-sizing:border-box;border:3px solid var(--ink);border-radius:12px;padding:10px;
+    font-family:'Fredoka';font-weight:500;font-size:15px;line-height:1.4;resize:vertical;background:#fff;}
+  .myStat{font-size:13px;text-align:left;margin:4px 0 6px;font-weight:700;}
+  .myStat .bad{color:#c0392b;}
+  .myPrev{font-size:13px;text-align:left;background:#fff;border-radius:10px;padding:6px 10px;margin-bottom:6px;line-height:1.5;}
+  .myPrev b{background:var(--gold);border-radius:4px;padding:0 4px;}
   input.txt{width:100%;border:3px solid var(--ink);border-radius:12px;text-align:center;
     font-family:'Fredoka';font-weight:700;font-size:18px;padding:12px;margin:8px 0;}
   input.code{letter-spacing:6px;text-transform:uppercase;font-family:'Bungee';font-size:26px;}
@@ -225,6 +240,10 @@
       <button class="big alt" onclick="pickGame('race')">🏁 Journey Race<br><span style="font-size:13px;font-family:Fredoka;font-weight:600">Race across the board by answering!</span></button>
       <button class="big" style="background:#e0465f;box-shadow:0 6px 0 #9c2238" onclick="pickGame('impostor')">🕵️ Bible Impostor<br><span style="font-size:13px;font-family:Fredoka;font-weight:600">Find who doesn't know the story!</span></button>
       <button class="big" style="background:#ff8a2a;box-shadow:0 6px 0 #b35500" onclick="pickGame('draw')">🎨 Draw &amp; Guess<br><span style="font-size:13px;font-family:Fredoka;font-weight:600">Draw it, guess it, fool your friends!</span></button>
+      <div class="myRow">
+        <div style="margin-bottom:4px">Reviewing tonight's sermon?</div>
+        <button class="mini" id="myOpenMode" onclick="openMyContent('modeScreen')">✍️ My words &amp; verses</button>
+      </div>
     </div>
   </div>
 
@@ -336,6 +355,28 @@
       </div>
       <div class="players" id="players"></div>
       <button class="big gold" id="startBtn" style="display:none" onclick="hostStartSelected()">Start Game ▶</button>
+      <div class="myRow" id="srcRow" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- MY WORDS & VERSES (host only, saved in this browser) -->
+  <div class="screen" id="myScreen">
+    <div class="card">
+      <h1 style="font-size:clamp(20px,5.5vw,30px)">My Words &amp; Verses</h1>
+      <p class="sub" style="margin-bottom:4px">Add your own content to review your message. It is saved on this computer.</p>
+      <div class="myHead">📖 Finish the Verse</div>
+      <p class="myHelp">One verse per line: <code>Reference | verse text</code>. Put *stars* around the word to hide, or leave them out and the game picks one.</p>
+      <textarea class="myTa" id="myVersesTa" oninput="myLiveStatus()" spellcheck="false"
+        placeholder="Psalm 34:18 | The LORD is close to the *brokenhearted* and saves those who are crushed in spirit.&#10;Hebrews 6:19 | We have this hope as an *anchor* for the soul, firm and secure.&#10;1 Peter 5:7 | Cast all your anxiety on him because he cares for you."></textarea>
+      <div class="myStat" id="myVersesStat"></div>
+      <div class="myPrev" id="myVersesPrev" style="display:none"></div>
+      <div class="myHead">🎨 Draw &amp; Guess</div>
+      <p class="myHelp">One word or phrase per line. Other answers that should also count go after <code>=</code>, separated by commas.</p>
+      <textarea class="myTa" id="myWordsTa" oninput="myLiveStatus()" spellcheck="false" style="min-height:120px"
+        placeholder="Anchor&#10;The lost sheep = sheep, lamb&#10;Broken heart = heartbreak, sad heart&#10;Storm"></textarea>
+      <div class="myStat" id="myWordsStat"></div>
+      <button class="big gold" id="mySave" onclick="saveMyContent()">Save ✓</button>
+      <button class="big alt" onclick="backFromMy()">Cancel</button>
     </div>
   </div>
 
@@ -469,6 +510,7 @@ const VERSES = [
     accept:["light"], ref:"Psalm 119:105", emoji:"📖🪔🦶✨" },
 ];
 let roundOrder=[], roundIdx=0;
+let curVerses=VERSES;      // the verse set this game uses: built-in VERSES or the host's own
 const ROUND_SECONDS=20;
 
 /* ---- helpers for the different round styles ---- */
@@ -487,8 +529,8 @@ function pickDecoys(correct, pool, n){
   return shuffle(opts);
 }
 const MODES = ['blank','choice','reference','truefalse','scramble','emoji','memory','wager'];
-const wordsOf = s => s.replace(/[^\w\s']/g,'').replace(/\s+/g,' ').trim().split(' ');
-const fullOf = v => (v.before+' '+v.blank+' '+v.after).replace(/\s+/g,' ').trim();
+const wordsOf = s => s.replace(/[^\p{L}\p{N}\s']/gu,'').replace(/\s+/g,' ').trim().split(' ');
+const fullOf = v => (v.before+' '+v.blank+' '+v.after).replace(/\s+/g,' ').replace(/\s+([,.;:!?])/g,'$1').trim();
 
 /* ---------------- HOST: create / lobby ---------------- */
 function goHost(){ isHost=true; flow='host'; show('nameScreen'); }
@@ -629,7 +671,8 @@ function enterLobby(){ show('lobby');
   document.getElementById('joinerLobby').style.display=isHost?'none':'block';
   document.getElementById('startBtn').style.display=isHost?'inline-block':'none';
   document.getElementById('lobbyCode').textContent=myRoom;
-  document.getElementById('lobbyCodeJ').textContent=myRoom; }
+  document.getElementById('lobbyCodeJ').textContent=myRoom;
+  renderSrcRow(); }
 async function showQR(){ const link=location.origin+'/?room='+myRoom;
   try{ const r=await fetch('/qr?url='+encodeURIComponent(link)); const {png}=await r.json();
     document.getElementById('qrImg').src=png; }catch(e){} }
@@ -642,7 +685,8 @@ socket.on('playerList',({hostId,players:pl})=>{ players=pl;
 socket.on('roomClosed',({reason})=>{ alert(reason||'Room closed'); location.href=location.origin; });
 
 /* ---------------- ANSWER MATCHING ---------------- */
-function normalize(s){ return (s||'').toLowerCase().replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ').trim(); }
+function normalize(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d')
+  .replace(/[^a-z0-9\s]/g,'').replace(/\s+/g,' ').trim(); }
 function isCorrect(answer, verse){
   const a=normalize(answer);
   return verse.accept.some(acc=>{ const n=normalize(acc); return a===n || (n.length>3 && a.includes(n)); });
@@ -656,7 +700,8 @@ let timerInt=null, timeLeft=0, flashTimer=null, flashTimerJ=null, curBet=0;
 function hostStartGame(){
   if(!isHost) return;
   // shuffle verses for variety
-  roundOrder = [...VERSES.keys()].sort(()=>Math.random()-0.5);
+  curVerses = activeVerses();
+  roundOrder = [...curVerses.keys()].sort(()=>Math.random()-0.5);
   roundIdx=0; scores={};
   Object.keys(players).forEach(id=>scores[id]=0);
   startRound();
@@ -664,17 +709,20 @@ function hostStartGame(){
 function startRound(){
   answersThisRound={};
   clearTimeout(flashTimer);
-  const v=VERSES[roundOrder[roundIdx]];
+  const v=curVerses[roundOrder[roundIdx]];
   const full=fullOf(v), words=wordsOf(full);
+  const pool=decoyPool(v);
   let mode = MODES[Math.floor(Math.random()*MODES.length)];
   if(mode==='memory' && words.length<5) mode='reference';
+  if(mode==='emoji' && !v.emoji) mode='choice';        // the host's own verses have no emoji
+  if(mode==='reference' && !v.ref) mode='blank';
   let q={ t:'question', idx:roundIdx, total:roundOrder.length, mode, ref:v.ref, seconds:ROUND_SECONDS };
 
   if(mode==='blank'){
     q.before=v.before; q.after=v.after;
   } else if(mode==='choice'){
     q.before=v.before; q.after=v.after;
-    q.options=pickDecoys(v.blank, DECOY_WORDS, 3);   // 4 options total
+    q.options=pickDecoys(v.blank, pool, 3);   // 4 options total
     q.correct=v.blank;
   } else if(mode==='reference'){
     q.full = full;
@@ -684,7 +732,7 @@ function startRound(){
     // 50/50: show the real verse, or swap the blank word for a decoy
     const real = Math.random()<0.5;
     let shownWord=v.blank;
-    if(!real){ const d=pickDecoys(v.blank,DECOY_WORDS,1).find(w=>w.toLowerCase()!==v.blank.toLowerCase()); shownWord=d||v.blank; }
+    if(!real){ const d=pickDecoys(v.blank,pool,1).find(w=>w.toLowerCase()!==v.blank.toLowerCase()); shownWord=d||v.blank; }
     q.full = (v.before+' '+shownWord+' '+v.after).replace(/\s+/g,' ').trim();
     q.options=['True','False'];
     q.correct = real?'True':'False';
@@ -698,18 +746,18 @@ function startRound(){
   } else if(mode==='emoji'){
     // guess which verse the emojis tell
     q.emoji=v.emoji;
-    q.options=pickDecoys(v.ref, VERSES.map(x=>x.ref).filter(r=>r!==v.ref), 3);
+    q.options=pickDecoys(v.ref, curVerses.map(x=>x.ref).filter(r=>r && r!==v.ref), 3);
     q.correct=v.ref;
   } else if(mode==='memory'){
     // verse flashes, then: which word came after X?
     const i=Math.floor(Math.random()*(words.length-1));
     q.full=full; q.flash=5;
     q.promptWord=words[i]; q.correct=words[i+1];
-    q.options=pickDecoys(words[i+1], words.filter((w,j)=>j!==i+1).concat(DECOY_WORDS), 3);
+    q.options=pickDecoys(words[i+1], words.filter((w,j)=>j!==i+1).concat(pool), 3);
   } else if(mode==='wager'){
     // bet first, then answer — right doubles your bet, wrong loses it
     q.before=v.before; q.after=v.after;
-    q.options=pickDecoys(v.blank, DECOY_WORDS, 3);
+    q.options=pickDecoys(v.blank, pool, 3);
     q.correct=v.blank;
   }
   curQ=q;
@@ -754,7 +802,7 @@ function renderSubmittedTags(){ const box=document.getElementById('submittedTags
     const t=document.createElement('div'); t.className='stag'; t.textContent=p.name+' ✓'; box.appendChild(t); }); }
 
 function hostEndRound(){
-  const v=VERSES[roundOrder[roundIdx]];
+  const v=curVerses[roundOrder[roundIdx]];
   const q=curQ;
   const results=[];
   Object.keys(players).forEach(id=>{
@@ -1288,7 +1336,8 @@ function hostStartRace(){
   raceActive=true;
   racePos={}; raceRoundIdx=0;
   Object.keys(players).forEach(id=>{ if(id!==myId) racePos[id]=0; });
-  raceOrder = shuffle([...VERSES.keys()]);
+  curVerses = activeVerses();
+  raceOrder = shuffle([...curVerses.keys()]);
   socket.emit('hostEvent',{ t:'raceStart' });
   show('raceScreen');
   drawBoard();
@@ -1721,12 +1770,12 @@ function raceNextTurn(){
   if(!isHost) return;
   document.getElementById('raceNextBtn').style.display='none';
   raceAnswers={};
-  const v=VERSES[raceOrder[raceRoundIdx % raceOrder.length]];
+  const v=curVerses[raceOrder[raceRoundIdx % raceOrder.length]];
   // build a question using the same builders as the quiz (use blank or choice for simplicity)
   const useChoice = Math.random()<0.5;
   let q={ t:'raceQ', idx:raceRoundIdx, mode: useChoice?'choice':'blank', ref:v.ref,
     before:v.before, after:v.after, seconds:ROUND_SECONDS };
-  if(useChoice){ q.options=pickDecoys(v.blank, DECOY_WORDS, 3); q.correct=v.blank; }
+  if(useChoice){ q.options=pickDecoys(v.blank, decoyPool(v), 3); q.correct=v.blank; }
   raceCurQ={q,v};
   socket.emit('hostEvent', q);
   document.getElementById('raceProgress').textContent='Round '+(raceRoundIdx+1)+' — answer to move!';
@@ -2392,7 +2441,8 @@ function drNorm(s){
   return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
     .replace(/đ/g,'d').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 }
-function drPromptObj(key){ const [pool,i]=key.split(':'); return (pool==='b'?DRAW_BIBLE:DRAW_EVERYDAY)[+i]; }
+function drPoolList(pfx){ return pfx==='b' ? DRAW_BIBLE : pfx==='c' ? myWords : DRAW_EVERYDAY; }
+function drPromptObj(key){ const [pool,i]=key.split(':'); return drPoolList(pool)[+i]; }
 function drLabel(p, lang){ return (lang||dr.lang)==='en' ? p.en : p.vi; }
 /* does a typed guess match the prompt? exact match, or contains a whole accepted phrase (3+ letters) */
 /* an accepted phrase starting with "=" only counts as an exact match ("voi" must not match "ca voi") */
@@ -2434,19 +2484,34 @@ function hostStartDraw(){
 }
 function drRenderSetup(){
   drSetTitle('🎨 Draw & Guess');
-  drMain('<p class="sub">Everyone draws a secret word. Then guess the drawings and fool each other with fake answers!</p>'+
-    '<div class="impCat" style="margin-top:10px">Pick a theme to start:</div>');
+  const n=myWords.length, need=drJoiners().length;
+  const tip = n && n<need ? '<p class="impHint">You have '+n+' of your own words for '+need+' players, so some people will draw the same word.</p>' : '';
+  drMain('<p class="sub">Everyone draws a secret word. Then guess the drawings and fool each other with fake answers!</p>'+tip+
+    '<div class="impCat" style="margin-top:10px">Pick a theme to start:</div>'+
+    '<div style="margin-top:8px"><button class="mini" id="drEditMine" onclick="openMyContent(\'drawScreen\')">✍️ '+(n?'Edit my words':'Add my own words')+'</button></div>');
   drList('');
-  drButtons([['🏠 Everyday Things','gold',()=>{dr.theme='everyday'; drNewRound();}],
+  const btns=[['🏠 Everyday Things','gold',()=>{dr.theme='everyday'; drNewRound();}],
     ['📖 Bible','alt',()=>{dr.theme='bible'; drNewRound();}],
-    ['🎲 Mixed','',()=>{dr.theme='mix'; drNewRound();}]]);
+    ['🎲 Mixed','',()=>{dr.theme='mix'; drNewRound();}]];
+  if(n) btns.unshift(['✍️ My Words ('+n+')','mine',()=>{dr.theme='custom'; drNewRound();}]);
+  drButtons(btns);
 }
-function drPickPrompt(){
+/* pick a word nobody has drawn yet; "exclude" keeps two players from getting the same word in one round */
+function drPickPrompt(exclude){
+  exclude=exclude||[];
   let pool=[];
-  if(dr.theme!=='bible') pool=pool.concat(DRAW_EVERYDAY.map((x,i)=>'e:'+i));
-  if(dr.theme!=='everyday') pool=pool.concat(DRAW_BIBLE.map((x,i)=>'b:'+i));
-  let free=pool.filter(k=>!dr.used.includes(k));
-  if(!free.length){ dr.used=dr.used.filter(k=>!pool.includes(k)); free=pool.slice(); }
+  if(dr.theme==='custom') pool=myWords.map((x,i)=>'c:'+i);
+  else {
+    if(dr.theme!=='bible') pool=pool.concat(DRAW_EVERYDAY.map((x,i)=>'e:'+i));
+    if(dr.theme!=='everyday') pool=pool.concat(DRAW_BIBLE.map((x,i)=>'b:'+i));
+  }
+  if(!pool.length) pool=DRAW_BIBLE.map((x,i)=>'b:'+i);   // safety: custom list emptied
+  let free=pool.filter(k=>!dr.used.includes(k) && !exclude.includes(k));
+  if(!free.length){
+    dr.used=dr.used.filter(k=>!pool.includes(k));
+    free=pool.filter(k=>!exclude.includes(k));
+    if(!free.length) free=pool.slice();
+  }
   const k=free[Math.floor(Math.random()*free.length)]; dr.used.push(k); return k;
 }
 
@@ -2456,8 +2521,8 @@ function drNewRound(){
   if(js.length<2){ alert('Need at least 2 players for a round.'); return; }
   js.forEach(id=>{ if(!(id in scores)) scores[id]=0; });
   dr.round++; dr.prompt={}; dr.pics={}; dr.phase='draw';
-  const assign={};
-  js.forEach(id=>{ const k=drPickPrompt(); dr.prompt[id]=k; const p=drPromptObj(k); assign[id]={vi:p.vi,en:p.en}; });
+  const assign={}, roundKeys=[];
+  js.forEach(id=>{ const k=drPickPrompt(roundKeys); roundKeys.push(k); dr.prompt[id]=k; const p=drPromptObj(k); assign[id]={vi:p.vi,en:p.en}; });
   socket.emit('hostEvent',{ t:'drDraw', round:dr.round, assign, lang:dr.lang, seconds:DR_DRAW_SEC });
   show('drawScreen');
   drSetTitle('Round '+dr.round+' · Everyone is drawing ✏️');
@@ -2538,7 +2603,9 @@ function drStartVote(){
   const opts=[{text:truth, real:true, authors:[]}].concat(Object.values(groups).map(g=>({text:g.text, real:false, authors:g.authors})));
   /* always at least 3 choices: top up with "game decoys" from the same theme so nobody gets a free vote */
   const taken=new Set(opts.map(o=>drNorm(o.text)));
-  const decoys=(dr.prompt[dr.cur].charAt(0)==='b'?DRAW_BIBLE:DRAW_EVERYDAY).map(x=>drLabel(x)).filter(t=>!taken.has(drNorm(t)));
+  const pfx=dr.prompt[dr.cur].charAt(0);
+  let decoys=drPoolList(pfx).map(x=>drLabel(x)).filter(t=>!taken.has(drNorm(t)));
+  if(decoys.length<3-opts.length) decoys=decoys.concat(DRAW_BIBLE.map(x=>drLabel(x)).filter(t=>!taken.has(drNorm(t)) && !decoys.includes(t)));
   while(opts.length<3 && decoys.length) opts.push({text:decoys.splice(Math.floor(Math.random()*decoys.length),1)[0], real:false, authors:[], house:true});
   dr.options=shuffle(opts);
   dr.voters=drGuessers().filter(id=>!dr.correct[id] && players[id]);
@@ -2805,6 +2872,158 @@ socket.on('hostEvent',(evt)=>{
       '<span class="cw">'+r.score+'</span></div>').join('')+'</div><div class="waiting">Waiting for the host…</div>');
   }
 });
+
+/* ============================================================================
+   MY WORDS & VERSES: the host types their own content (for example to review
+   tonight's sermon). Saved in this browser only (localStorage); nothing goes
+   to the server except the questions themselves while playing.
+   ============================================================================ */
+const MY_STOP = new Set(('the a an and or but of to in on at for with from by is are was were be been being am his her its their our your '+
+  'my we you he she it they them him us me that this these those who whom which what when where as so not no nor than then there here '+
+  'have has had do does did will shall would should can could may might must let unto upon into out up down over all any every each '+
+  'also very just only even thee thou thy thine ye hath doth shalt').split(' '));
+const MY_MAX=100;
+let myVerses=[], myWords=[], myVersesTxt='', myWordsTxt='', verseSrc='builtin', myReturn='modeScreen';
+function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+
+/* "For God so loved the *world*" -> {before, blank, after}; with no stars, hide the longest meaningful word */
+function makeVerse(ref, text){
+  let before='', blank='', after='';
+  const m=text.match(/\*([^*]+)\*/);
+  if(m){
+    blank=m[1].trim(); before=text.slice(0,m.index); after=text.slice(m.index+m[0].length);
+  } else {
+    const toks=[...text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)];
+    if(toks.length<3) return null;
+    let best=null;
+    toks.forEach((t,i)=>{
+      const w=t[0].replace(/['’]s$/,''), lw=w.toLowerCase();
+      if(i===0 || w.length<3 || MY_STOP.has(lw) || /^\d+$/.test(w)) return;
+      if(!best || w.length>=best.w.length) best={w, at:t.index};
+    });
+    if(!best){ const t=toks[toks.length-1]; best={w:t[0], at:t.index}; }
+    blank=best.w; before=text.slice(0,best.at); after=text.slice(best.at+best.w.length);
+  }
+  before=before.replace(/\*/g,'').replace(/\s+/g,' ').trim();
+  after=after.replace(/\*/g,'').replace(/\s+/g,' ').trim();
+  if(!blank || wordsOf(before+' '+blank+' '+after).length<3) return null;
+  return { before, blank, after, accept:[blank], ref, emoji:'', custom:true };
+}
+function parseMyVerses(txt){
+  const list=[], problems=[];
+  String(txt||'').split(/\r?\n/).forEach((raw,i)=>{
+    let line=raw.trim(); if(!line || line.charAt(0)==='#') return;
+    if(list.length>=MY_MAX){ if(problems.length<1) problems.push('Only the first '+MY_MAX+' verses are used'); return; }
+    let ref='', text=line;
+    const bar=line.indexOf('|');
+    if(bar>=0){ ref=line.slice(0,bar).trim(); text=line.slice(bar+1).trim(); }
+    else { const p=line.match(/^(.*\S)\s*\(([^()]*\d+:\d+[^()]*)\)\s*$/); if(p){ text=p[1]; ref=p[2].trim(); } }  // "text (John 3:16)"
+    text=text.replace(/^["“”]+/,'').replace(/["“”]+$/,'').trim().slice(0,400);
+    const v=makeVerse(ref.slice(0,40), text);
+    if(!v){ problems.push('Line '+(i+1)+': needs at least 3 words'); return; }
+    list.push(v);
+  });
+  return { list, problems };
+}
+function parseMyWords(txt){
+  const list=[], problems=[], seen=new Set(); let dup=0;
+  String(txt||'').split(/\r?\n/).forEach((raw,i)=>{
+    const line=raw.trim(); if(!line || line.charAt(0)==='#') return;
+    if(list.length>=MY_MAX){ if(!problems.length) problems.push('Only the first '+MY_MAX+' words are used'); return; }
+    const eq=line.indexOf('=');
+    let word=(eq>=0 ? line.slice(0,eq) : line).replace(/\s+/g,' ').trim();
+    const alts=eq>=0 ? line.slice(eq+1).split(',').map(s=>s.replace(/\s+/g,' ').trim().slice(0,30)).filter(Boolean) : [];
+    if(!drNorm(word)){ problems.push('Line '+(i+1)+': no word before the ='); return; }
+    if(word.length>30){ problems.push('Line '+(i+1)+': cut to 30 letters'); word=word.slice(0,30).trim(); }
+    const k=drNorm(word);
+    if(seen.has(k)){ dup++; return; } seen.add(k);
+    const acc=alts.slice();
+    const bare=k.replace(/^(the|a|an) /,''); if(bare!==k) acc.push(bare);     // "The lost sheep" also accepts "lost sheep"
+    list.push({ vi:word, en:word, acc });
+  });
+  if(dup) problems.push(dup+' duplicate'+(dup>1?'s':'')+' skipped');
+  return { list, problems };
+}
+function activeVerses(){ return (verseSrc==='mine' && myVerses.length) ? myVerses.slice() : VERSES; }
+/* wrong options for the host's own verses come from the same sermon, so they look believable */
+function decoyPool(v){
+  if(!v || !v.custom) return DECOY_WORDS;
+  const own=normalize(v.blank), seen=new Set([own]), blanks=[], words=[];
+  const add=(arr,w)=>{ w=String(w||'').trim(); const k=normalize(w); if(k && !seen.has(k)){ seen.add(k); arr.push(w); } };
+  curVerses.forEach(x=>{ if(x!==v) add(blanks, x.blank); });
+  curVerses.forEach(x=>(fullOf(x).match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)||[]).forEach(w=>{
+    if(w.length>=4 && !MY_STOP.has(w.toLowerCase())) add(words, w); }));
+  if(blanks.length>=3) return blanks;
+  const out=blanks.concat(words);
+  return out.length>=3 ? out : out.concat(DECOY_WORDS);
+}
+
+/* ---------- the editor screen ---------- */
+function openMyContent(from){
+  myReturn=from||'modeScreen';
+  document.getElementById('myVersesTa').value=myVersesTxt;
+  document.getElementById('myWordsTa').value=myWordsTxt;
+  myLiveStatus(); show('myScreen'); window.scrollTo(0,0);
+}
+function myStatHtml(n, unit, problems){
+  let h = n ? '✓ '+n+' '+unit+(n>1?'s':'')+' ready' : '<span style="opacity:.6">None yet</span>';
+  if(problems.length) h+='<br><span class="bad">'+problems.slice(0,3).map(esc).join('<br>')+'</span>';
+  return h;
+}
+function myLiveStatus(){
+  const pv=parseMyVerses(document.getElementById('myVersesTa').value);
+  const pw=parseMyWords(document.getElementById('myWordsTa').value);
+  document.getElementById('myVersesStat').innerHTML=myStatHtml(pv.list.length,'verse',pv.problems);
+  document.getElementById('myWordsStat').innerHTML=myStatHtml(pw.list.length,'word',pw.problems);
+  const prev=document.getElementById('myVersesPrev');
+  if(pv.list.length){
+    prev.style.display='block';
+    prev.innerHTML='Hidden word preview:<br>'+pv.list.slice(0,6).map(v=>(v.ref?esc(v.ref)+' · ':'')+esc(v.before)+' <b>'+esc(v.blank)+'</b> '+esc(v.after)).join('<br>')+
+      (pv.list.length>6?'<br>+ '+(pv.list.length-6)+' more':'');
+  } else prev.style.display='none';
+}
+function saveMyContent(){
+  const vt=document.getElementById('myVersesTa').value, wt=document.getElementById('myWordsTa').value;
+  const versesChanged = vt!==myVersesTxt;
+  myVersesTxt=vt; myWordsTxt=wt;
+  myVerses=parseMyVerses(vt).list; myWords=parseMyWords(wt).list;
+  dr.used=dr.used.filter(k=>k.charAt(0)!=='c');          // word numbers changed
+  if(versesChanged) verseSrc = myVerses.length ? 'mine' : 'builtin';   // just wrote verses: use them
+  if(!myVerses.length) verseSrc='builtin';
+  lsSet('jilMyVerses',vt); lsSet('jilMyWords',wt); lsSet('jilVerseSrc',verseSrc);
+  backFromMy();
+}
+function backFromMy(){
+  show(myReturn);
+  if(myReturn==='lobby') renderSrcRow();
+  if(myReturn==='drawScreen') drRenderSetup();
+}
+function setVerseSrc(s){ verseSrc=s; lsSet('jilVerseSrc',s); renderSrcRow(); }
+/* lobby: which content this game will use */
+function renderSrcRow(){
+  const box=document.getElementById('srcRow'); if(!box) return;
+  if(!isHost || ['quiz','race','draw'].indexOf(gameType)<0){ box.style.display='none'; return; }
+  box.style.display='block'; box.innerHTML='';
+  const mk=(label,cls,fn,id)=>{ const b=document.createElement('button'); b.className='mini'+(cls?' '+cls:''); b.textContent=label;
+    if(id) b.id=id; b.onclick=fn; box.appendChild(b); return b; };
+  const line=t=>{ const d=document.createElement('div'); d.style.marginBottom='4px'; d.textContent=t; box.appendChild(d); };
+  if(gameType==='draw'){
+    line('🎨 My words: '+(myWords.length ? myWords.length+' saved, pick "My Words" after you press Start' : 'none yet'));
+    mk('✍️ '+(myWords.length?'Edit my words':'Add my words'),'',()=>openMyContent('lobby'),'srcEdit');
+  } else {
+    if(verseSrc==='mine' && !myVerses.length) verseSrc='builtin';
+    line('📖 Which verses?');
+    mk('Built-in ('+VERSES.length+')', verseSrc==='builtin'?'on':'', ()=>setVerseSrc('builtin'),'srcBuiltin');
+    if(myVerses.length) mk('My verses ('+myVerses.length+')', verseSrc==='mine'?'on':'', ()=>setVerseSrc('mine'),'srcMine');
+    mk('✍️ '+(myVerses.length?'Edit my verses':'Add my verses'),'',()=>openMyContent('lobby'),'srcEdit');
+  }
+}
+(function loadMyContent(){
+  myVersesTxt=lsGet('jilMyVerses'); myWordsTxt=lsGet('jilMyWords');
+  myVerses=parseMyVerses(myVersesTxt).list; myWords=parseMyWords(myWordsTxt).list;
+  verseSrc = (lsGet('jilVerseSrc')==='mine' && myVerses.length) ? 'mine' : 'builtin';
+})();
 
 /* auto-join via ?room=CODE (from QR) */
 (function(){ const r=new URLSearchParams(location.search).get('room');
